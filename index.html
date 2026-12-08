@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Apex Velocity 3D — Full-Stack Car Racing Game</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three.module.js"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="/css/themes.css">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="3D Car Racing Viewport"></canvas>
+  <div id="sr-live-region" class="sr-only" aria-live="polite"></div>
+  <div id="subtitle-banner" class="subtitle-banner hidden"></div>
+  <div id="toast-container" class="toast-container"></div>
+
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="spinner"></div>
+    <p id="loading-text">Initializing Apex Velocity 3D...</p>
+  </div>
+
+  <!-- Main Dashboard & Menu Shell -->
+  <div id="main-shell" class="main-shell">
+    <header class="top-bar glass">
+      <div class="brand" data-nav="home" role="button" tabindex="0">
+        <span class="brand-logo">🏎️</span>
+        <div>
+          <h1>APEX VELOCITY <span class="accent">3D</span></h1>
+          <small>Next-Gen WebGL Racing</small>
+        </div>
+      </div>
+
+      <div class="player-pill">
+        <span id="nav-avatar" class="avatar-badge">🏁</span>
+        <div>
+          <strong id="nav-username">Guest_Racer</strong>
+          <small id="nav-level">Lv.1</small>
+        </div>
+        <span class="currency" id="nav-coins">🪙 15,000</span>
+        <span class="currency" id="nav-xp">⭐ 0 XP</span>
+        <button class="btn btn-sm btn-primary" id="btn-open-auth">Account / JWT</button>
+        <button class="btn btn-sm" id="btn-theme-toggle" title="Toggle Dark/Light Theme">🌓</button>
+      </div>
+    </header>
+
+    <div class="workspace-layout">
+      <aside class="sidebar glass">
+        <button class="nav-btn" data-nav="home">🏠 Home</button>
+        <button class="nav-btn" data-nav="play">▶ Play</button>
+        <button class="nav-btn" data-nav="career">🏆 Career Mode</button>
+        <button class="nav-btn" data-nav="multiplayer">🌐 Multiplayer</button>
+        <button class="nav-btn" data-nav="free-roam">🗺️ Free Roam</button>
+        <button class="nav-btn" data-nav="garage">🔧 Garage</button>
+        <button class="nav-btn" data-nav="leaderboards">📊 Leaderboards</button>
+        <button class="nav-btn" data-nav="daily-rewards">🎁 Daily Rewards</button>
+        <button class="nav-btn" data-nav="achievements">🎖️ Achievements</button>
+        <button class="nav-btn" data-nav="settings">⚙️ Settings</button>
+        <button class="nav-btn" data-nav="profile">👤 Profile</button>
+        <button class="nav-btn btn-exit" data-nav="exit">🚪 Exit</button>
+      </aside>
+
+      <main class="content-area">
+        <!-- HOME SCREEN -->
+        <section id="screen-home" class="app-screen">
+          <div class="hero-card glass animated-hero">
+            <span class="badge badge-info">SEASON 1 • HYPERION UPDATE</span>
+            <h2>Dominate Every Apex in Real-Time 3D</h2>
+            <p>Experience realistic vehicle physics, 9 dynamic environments, 7 weather systems, intelligent AI rivals, and Socket.IO multiplayer racing.</p>
+            <div class="hero-meta">
+              <span>Active Vehicle: <strong id="home-active-car">Falcon GT-R (SPORTS)</strong></span>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-primary btn-lg" data-nav="play">Quick Race Now</button>
+              <button class="btn btn-accent btn-lg" data-nav="garage">Customize in 3D Garage</button>
+              <button class="btn btn-lg" data-nav="multiplayer">Online Lobby</button>
+            </div>
+          </div>
+
+          <div class="quick-tiles">
+            <div class="tile glass" data-nav="career" role="button" tabindex="0"><h3>🏆 Career</h3><p>Unlock tracks, earn coins, and advance through 9 stages.</p></div>
+            <div class="tile glass" data-nav="play" role="button" tabindex="0"><h3>⏱️ Time Trial & Survival</h3><p>Beat personal ghosts or survive escalating chaos.</p></div>
+            <div class="tile glass" data-nav="daily-rewards" role="button" tabindex="0"><h3>🎁 Daily Rewards</h3><p>Claim coins, XP, skins, mystery boxes & bonus cars.</p></div>
+            <div class="tile glass" data-nav="leaderboards" role="button" tabindex="0"><h3>📊 Rankings</h3><p>Global, Weekly, Monthly & Friends lap records.</p></div>
+          </div>
+        </section>
+
+        <!-- PLAY / QUICK RACE / TIME TRIAL / SURVIVAL -->
+        <section id="screen-play" class="app-screen hidden glass panel">
+          <div class="panel-head">
+            <h2>Select Track, Weather & Game Mode</h2>
+            <div class="controls-inline">
+              <label>Weather <select id="play-weather-select"></select></label>
+              <label>AI Difficulty
+                <select id="play-difficulty-select">
+                  <option value="EASY">Easy</option>
+                  <option value="MEDIUM" selected>Medium</option>
+                  <option value="HARD">Hard</option>
+                  <option value="EXTREME">Extreme</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div id="play-track-grid" class="track-grid"></div>
+          <div class="mode-launch-bar">
+            <button class="btn btn-primary btn-lg" data-launch-mode="QUICK_RACE">Start Quick Race</button>
+            <button class="btn btn-accent btn-lg" data-launch-mode="TIME_TRIAL">Time Trial</button>
+            <button class="btn btn-lg" data-launch-mode="SURVIVAL">Survival Mode</button>
+            <button class="btn btn-lg" data-launch-mode="FREE_ROAM">Free Roam</button>
+          </div>
+        </section>
+
+        <!-- CAREER MODE -->
+        <section id="screen-career" class="app-screen hidden glass panel">
+          <h2>Career Championship</h2>
+          <p class="muted">Win races to unlock higher stages, earn prize money, and unlock elite supercars & formula machines.</p>
+          <div id="career-stages-grid" class="track-grid"></div>
+        </section>
+
+        <!-- FREE ROAM -->
+        <section id="screen-free-roam" class="app-screen hidden glass panel">
+          <h2>Free Roam Explorer</h2>
+          <p class="muted">Drive without lap limits across Bridges, Tunnels, Fuel Stations, and hunt Hidden Collectibles (+500 Coins each).</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" data-launch-mode="FREE_ROAM" data-track="modern-city">Explore Metro Skyline</button>
+            <button class="btn btn-accent btn-lg" data-launch-mode="FREE_ROAM" data-track="beach-road">Explore Sunset Coastline</button>
+            <button class="btn btn-lg" data-launch-mode="FREE_ROAM" data-track="snow-mountains">Explore Alpine Frost Peak</button>
+            <button class="btn btn-lg" data-launch-mode="FREE_ROAM" data-track="night-city">Explore Neon Midnight Bay</button>
+          </div>
+        </section>
+
+        <!-- MULTIPLAYER -->
+        <section id="screen-multiplayer" class="app-screen hidden glass panel">
+          <div class="panel-head">
+            <h2>Multiplayer Lobby (Socket.IO)</h2>
+            <span id="mp-status" class="badge">Connecting...</span>
+          </div>
+          <div class="mp-controls">
+            <input type="text" id="mp-room-name" placeholder="Room Name (e.g., Night Run)">
+            <select id="mp-room-type">
+              <option value="PUBLIC">Public Room</option>
+              <option value="PRIVATE">Private Room</option>
+              <option value="FRIENDS">Friends Lobby</option>
+            </select>
+            <button class="btn btn-primary" id="btn-mp-create">Create Room</button>
+            <button class="btn btn-accent" id="btn-mp-matchmaking">Quick Matchmaking</button>
+          </div>
+          <div class="mp-join-bar">
+            <input type="text" id="mp-join-code-input" placeholder="Enter Room Code">
+            <button class="btn" id="btn-mp-join-code">Join by Code</button>
+          </div>
+
+          <div id="mp-active-room" class="mp-active-room hidden">
+            <h3 id="mp-active-room-title">Room</h3>
+            <div id="mp-active-players" class="chip-row"></div>
+            <div class="mp-chat-box">
+              <div id="mp-chat-log" class="mp-chat-log"></div>
+              <div class="mp-chat-input-row">
+                <input type="text" id="mp-chat-input" placeholder="Send live message...">
+                <button class="btn btn-sm btn-primary" id="btn-mp-chat-send">Send</button>
+                <button class="btn btn-sm btn-accent" id="btn-mp-start">Start Race (Host)</button>
+              </div>
+            </div>
+          </div>
+
+          <h3>Public Rooms</h3>
+          <div id="mp-rooms-list" class="history-list"></div>
+        </section>
+
+        <!-- GARAGE -->
+        <section id="screen-garage" class="app-screen hidden glass panel garage-panel">
+          <div class="panel-head">
+            <h2>3D Garage & Tuning Studio</h2>
+            <div id="garage-category-tabs" class="chip-row"></div>
+          </div>
+          <div class="garage-layout">
+            <div id="garage-vehicle-list" class="garage-list"></div>
+            <div id="garage-details" class="garage-details"></div>
+          </div>
+        </section>
+
+        <!-- LEADERBOARDS -->
+        <section id="screen-leaderboards" class="app-screen hidden glass panel">
+          <div class="panel-head">
+            <h2>Leaderboards</h2>
+            <div id="leaderboard-tabs" class="chip-row"></div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Rank</th><th>Player</th><th>Track</th><th>Vehicle</th><th>Best Time</th><th>Score</th></tr>
+              </thead>
+              <tbody id="leaderboard-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- DAILY REWARDS -->
+        <section id="screen-daily-rewards" class="app-screen hidden glass panel">
+          <div class="panel-head">
+            <div>
+              <h2>Daily Rewards</h2>
+              <p id="daily-streak-label" class="muted">Current Streak: 0 Day(s)</p>
+            </div>
+            <button class="btn btn-primary btn-lg" id="btn-claim-daily">Claim Today's Reward</button>
+          </div>
+          <div id="daily-rewards-grid" class="rewards-grid"></div>
+        </section>
+
+        <!-- ACHIEVEMENTS -->
+        <section id="screen-achievements" class="app-screen hidden glass panel">
+          <h2>Achievements</h2>
+          <div id="achievements-grid" class="achievements-grid"></div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section id="screen-settings" class="app-screen hidden glass panel">
+          <div class="panel-head">
+            <h2>Settings</h2>
+          </div>
+          <div id="settings-tabs" class="chip-row"></div>
+          <div id="settings-content" class="settings-content"></div>
+        </section>
+
+        <!-- PROFILE -->
+        <section id="screen-profile" class="app-screen hidden glass panel">
+          <h2>Driver Profile & Statistics</h2>
+          <div id="profile-stats-grid" class="stats-grid"></div>
+          <h3>Friends Roster</h3>
+          <div class="mp-join-bar">
+            <input type="text" id="input-add-friend" placeholder="Add friend by username">
+            <button class="btn btn-primary btn-sm" id="btn-add-friend">Add Friend</button>
+          </div>
+          <div id="profile-friends-list" class="chip-row" style="margin-bottom:1rem;"></div>
+          <h3>Recent Race History</h3>
+          <div id="profile-history-list" class="history-list"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- IN-RACE HUD -->
+  <div id="race-hud" class="race-hud hidden">
+    <div class="hud-top">
+      <div class="hud-card glass">
+        <span>POS</span><strong id="hud-pos">1/5</strong>
+      </div>
+      <div class="hud-card glass">
+        <span>LAP</span><strong id="hud-lap">1/3</strong>
+      </div>
+      <div class="hud-card glass">
+        <span>TIME</span><strong id="hud-timer">00:00.00</strong>
+      </div>
+      <div class="hud-card glass">
+        <span>BEST</span><strong id="hud-best-lap">--:--.--</strong>
+      </div>
+      <div class="hud-card glass">
+        <span>DRIFT</span><strong id="hud-drift">0</strong>
+      </div>
+      <div id="hud-survival-box" class="hud-card glass hidden">
+        <span>SURVIVAL</span><strong id="hud-survival-time">45s</strong>
+      </div>
+      <div class="hud-actions">
+        <button class="btn btn-sm" id="btn-hud-cam">🎥 Cam (C)</button>
+        <button class="btn btn-sm" id="btn-hud-pause">⏸ Pause (Esc)</button>
+      </div>
+    </div>
+
+    <div id="countdown-overlay" class="countdown-overlay hidden">3</div>
+
+    <div id="hud-minimap-wrap" class="hud-minimap-wrap glass">
+      <canvas id="hud-minimap" width="150" height="150"></canvas>
+    </div>
+
+    <div class="hud-bottom-right glass">
+      <div id="hud-speed-box" class="speed-readout">
+        <span id="hud-speed">0</span>
+        <small id="hud-unit">KM/H</small>
+      </div>
+      <div id="hud-rpm-box" class="hud-meter">
+        <div class="meter-head"><span>GEAR <strong id="hud-gear">1</strong></span><span>RPM</span></div>
+        <div class="meter-track"><div id="hud-rpm-bar" class="meter-fill rpm"></div></div>
+      </div>
+      <div id="hud-nitro-box" class="hud-meter">
+        <div class="meter-head"><span>NITRO (Shift)</span></div>
+        <div class="meter-track"><div id="hud-nitro-bar" class="meter-fill nitro"></div></div>
+      </div>
+      <div id="hud-damage-box" class="hud-meter">
+        <div class="meter-head"><span>DAMAGE</span></div>
+        <div class="meter-track"><div id="hud-damage-bar" class="meter-fill damage"></div></div>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div class="touch-controls">
+      <div class="touch-group">
+        <button id="touch-left" class="touch-btn">◀</button>
+        <button id="touch-right" class="touch-btn">▶</button>
+      </div>
+      <div class="touch-group">
+        <button id="touch-drift" class="touch-btn">DRIFT</button>
+        <button id="touch-nitro" class="touch-btn touch-nitro">NITRO</button>
+        <button id="touch-brake" class="touch-btn">BRAKE</button>
+        <button id="touch-accel" class="touch-btn touch-accel">GAS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div id="pause-overlay" class="overlay-modal hidden">
+    <div class="modal-card glass">
+      <h2>Race Paused</h2>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="btn-pause-resume">Resume Race</button>
+        <button class="btn" id="btn-pause-restart">Restart</button>
+        <button class="btn btn-danger" id="btn-pause-exit">Exit to Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RACE FINISH OVERLAY -->
+  <div id="finish-overlay" class="overlay-modal hidden">
+    <div class="modal-card glass">
+      <h2>🏁 Race Complete!</h2>
+      <div id="finish-details"></div>
+      <div class="modal-actions">
+        <button class="btn btn-accent" id="btn-finish-replay">Watch Replay</button>
+        <button class="btn btn-primary" id="btn-finish-menu">Return to Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GENERIC MODAL -->
+  <div id="app-modal" class="overlay-modal hidden">
+    <div class="modal-card glass">
+      <div class="panel-head">
+        <h3 id="modal-title">Modal</h3>
+        <button class="btn btn-sm" onclick="document.getElementById('app-modal').classList.add('hidden')">✕</button>
+      </div>
+      <div id="modal-body"></div>
+      <div id="modal-actions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
